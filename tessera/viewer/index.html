@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tessera</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Tessera">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0c0f0e">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2034%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%234f8f34%22/%3E%3Crect%20x%3D%2212%22%20y%3D%220%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%235fa23d%22/%3E%3Crect%20x%3D%2224%22%20y%3D%220%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%234f8f34%22/%3E%3Crect%20x%3D%220%22%20y%3D%2212%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%235fa23d%22/%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%23e8b35a%22/%3E%3Crect%20x%3D%2224%22%20y%3D%2212%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%2383c656%22/%3E%3Crect%20x%3D%220%22%20y%3D%2224%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%234f8f34%22/%3E%3Crect%20x%3D%2212%22%20y%3D%2224%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%2383c656%22/%3E%3Crect%20x%3D%2224%22%20y%3D%2224%22%20width%3D%2210%22%20height%3D%2210%22%20rx%3D%222.2%22%20fill%3D%22%235fa23d%22/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0c0f0e; --panel: #141917; --panel-2: #1a201d; --line: #26302b; --text: #e7eae4; --muted: #8d978f;
+    --faint: #5d6760; --accent: #e8b35a; --good: #7fc77a; --bad: #e07a5f; --water: #5aa9e6; --sick: #b5e655;
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button { font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+  button:hover { border-color: var(--faint); }
+  button.on { background: #2b3a2f; border-color: #4d6b52; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 14px 20px 10px; }
+  header h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: .3px; }
+  header h1 span { color: var(--muted); font-weight: 450; }
+  header h1 .logo { width: 22px; height: 22px; margin-right: 9px; vertical-align: -3px; }
+  .clock { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line);
+    color: var(--muted); white-space: nowrap; }
+  .chip.hot { color: #ffd08a; border-color: #6b5326; background: #2a2216; }
+  .chip.cold { color: #cfe8ff; border-color: #36536e; background: #16212b; }
+  .chip.wet { color: #9fd3ff; border-color: #2d4f6e; background: #122030; }
+  .chip.ill { color: #d8f59a; border-color: #4f6b25; background: #1c2614; }
+  .chip.fire { color: #ffb38a; border-color: #7a3c1c; background: #2b1710; }
+  .live { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; margin-right: 6px;
+    box-shadow: 0 0 0 0 rgba(127,199,122,.6); animation: ping 2s infinite; }
+  .live.stale { background: var(--faint); animation: none; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(127,199,122,.5);} 70% { box-shadow: 0 0 0 7px rgba(127,199,122,0);} 100% { box-shadow: 0 0 0 0 rgba(127,199,122,0);} }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 0 20px 20px; }
+  .mapwrap { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .stage { position: relative; margin: 0 auto; max-width: 100%; }
+  canvas#map { width: 100%; aspect-ratio: 1; display: block; border-radius: 4px; cursor: crosshair; image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; image-rendering: pixelated; }
+  canvas#overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .maptools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .maptools .sp { flex: 1; }
+  .summary { font-size: 15px; line-height: 1.5; padding: 2px 4px 10px; color: #d9ddd5; min-height: 2.6em; }
+  .summary b { color: #fff; }
+  .maptools.top { margin: 0 0 8px; }
+  .lens { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lens button { border: 0; border-radius: 0; padding: 5px 12px; background: var(--panel-2); }
+  .lens button + button { border-left: 1px solid var(--line); }
+  .lens button.on { background: #2f4433; color: #fff; }
+  .replay { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  #replaybar { display: inline-flex; align-items: center; gap: 8px; flex: 1; flex-wrap: wrap; }
+  #replaybar[hidden] { display: none; }
+  #r-slider { flex: 1; min-width: 140px; accent-color: #b69cff; }
+  select { font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+  .legend-map { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: #c4cac2; }
+  .lg { display: inline-flex; align-items: center; gap: 5px; }
+  .hint { color: var(--faint); font-size: 12px; margin-top: 6px; }
+  #following { color: #ffcf6a; margin-left: 6px; }
+  #following a { color: #ffe19a; cursor: pointer; border-bottom: 1px dotted #ffcf6a; }
+  .tip { position: absolute; pointer-events: none; background: rgba(12,15,14,.92); border: 1px solid var(--line);
+    padding: 4px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; display: none; }
+  aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+  .big { font-size: 34px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .stat b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 11.5px; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; border-radius: 6px; }
+  .row:hover { background: var(--panel-2); }
+  .sw { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
+  .bar { flex: 1; height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; }
+  .num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; min-width: 2.5em; text-align: right; }
+  .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .insp h3 { margin: 0; font-size: 20px; }
+  .insp .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+  .kv { display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; align-items: center; font-size: 13px; }
+  .kv .k { color: var(--muted); font-size: 12px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; }
+  .badge { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); }
+  .dots { display: flex; gap: 3px; }
+  .dots i { width: 8px; height: 8px; border-radius: 2px; background: var(--panel-2); }
+  .dots i.on { background: var(--accent); }
+  .feed { max-height: 360px; overflow-y: auto; font-size: 12.5px; }
+  .ev { display: grid; grid-template-columns: 44px 14px 1fr; gap: 6px; padding: 3px 0; border-bottom: 1px solid #1c2320; }
+  .ev .t { color: var(--faint); font-variant-numeric: tabular-nums; }
+  .ev .d { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
+  .ev a { color: var(--text); text-decoration: none; border-bottom: 1px dotted var(--faint); cursor: pointer; }
+  .filters { display: flex; gap: 4px; margin-bottom: 6px; flex-wrap: wrap; }
+  .filters button { font-size: 11.5px; padding: 1px 8px; }
+  .charts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  svg.chart { width: 100%; height: 150px; display: block; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .empty { color: var(--muted); font-size: 13px; padding: 30px 0; text-align: center; }
+  @media (max-width: 980px) {
+    main { grid-template-columns: minmax(0, 1fr); padding: 0 12px 16px; }
+    .mapwrap { padding: 8px; }
+    header { padding: 12px 12px 8px; }
+    .chips { margin-left: 0; }
+    .charts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect x="0" y="0" width="10" height="10" rx="2.2" fill="#4f8f34"/><rect x="12" y="0" width="10" height="10" rx="2.2" fill="#5fa23d"/><rect x="24" y="0" width="10" height="10" rx="2.2" fill="#4f8f34"/><rect x="0" y="12" width="10" height="10" rx="2.2" fill="#5fa23d"/><rect x="12" y="12" width="10" height="10" rx="2.2" fill="#e8b35a"/><rect x="24" y="12" width="10" height="10" rx="2.2" fill="#83c656"/><rect x="0" y="24" width="10" height="10" rx="2.2" fill="#4f8f34"/><rect x="12" y="24" width="10" height="10" rx="2.2" fill="#83c656"/><rect x="24" y="24" width="10" height="10" rx="2.2" fill="#5fa23d"/></svg>Tessera <span id="worldname">·</span></h1>
+  <span class="clock"><span class="live stale" id="live"></span><span id="clock">waiting for the world…</span></span>
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <section>
+    <div class="mapwrap">
+      <div class="summary" id="summary">Waiting for the world…</div>
+      <div class="maptools top">
+        <span class="lens" id="lens">
+          <button data-lens="life" class="on" title="Everyone as they are: hungry, sick, meat-eaters, fights">Life</button>
+          <button data-lens="families" title="Who belongs to which family, and where each lives">Families</button>
+          <button data-lens="food" title="Where there is still something to eat">Food</button>
+          <button data-lens="hunger" title="Who is fed and who is starving">Hunger</button>
+        </span>
+        <span class="lens" id="zoom" title="Zoom in; drag to look around">
+          <button data-z="1" class="on">1×</button><button data-z="2">2×</button><button data-z="3">3×</button>
+        </span>
+        <button id="b-follow" title="Keep the selected creature in the middle">Follow</button>
+        <span class="sp"></span>
+        <button id="b-names">Names</button>
+        <button id="b-trails" class="on">Trail</button>
+      </div>
+      <div class="stage"><canvas id="map" width="512" height="512"></canvas><canvas id="overlay"></canvas></div>
+      <div class="tip" id="tip"></div>
+      <div class="replay">
+        <button id="b-replay">▶ Replay last 24 h</button>
+        <span id="replaybar" hidden>
+          <button id="r-play">❚❚</button>
+          <input type="range" id="r-slider" min="0" max="1" value="0">
+          <span id="r-time" class="clock"></span>
+          <select id="r-speed" title="How fast the past plays">
+            <option value="60">1 min / s</option><option value="600" selected>10 min / s</option><option value="3600">1 hour / s</option>
+          </select>
+          <button id="r-live">Back to live</button>
+        </span>
+      </div>
+      <div class="legend-map" id="legend"></div>
+      <div class="hint">Click a creature to see its life, then Follow to keep it in view. Click a family on the right to light it up. <span id="following"></span></div>
+    </div>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2>Population</h2>
+      <div style="display:flex;align-items:flex-end;gap:14px">
+        <div class="big" id="alive">–</div>
+        <svg id="spark" width="200" height="38" style="flex:1"></svg>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="s-births">–</b><span>born, last 24 h</span></div>
+        <div class="stat"><b id="s-deaths">–</b><span>died, last 24 h</span></div>
+        <div class="stat"><b id="s-gen">–</b><span>generations</span></div>
+        <div class="stat"><b id="s-fam">–</b><span>families</span></div>
+        <div class="stat"><b id="s-age">–</b><span>oldest alive</span></div>
+        <div class="stat"><b id="s-day">–</b><span>days since Big Bang</span></div>
+      </div>
+    </div>
+    <div class="panel insp" id="insp"><h2>Creature</h2><div class="muted">Click a creature on the map, or a name below.</div></div>
+    <div class="panel"><h2>Families</h2><div class="muted" style="font-size:12px;margin:-4px 0 6px">Everyone descends from one of the first 300. Colours match the Families lens.</div><div id="families"></div></div>
+    <div class="panel"><h2>Elders</h2><div id="elders"></div></div>
+    <div class="panel">
+      <h2>Chronicle</h2>
+      <div class="filters" id="filters"></div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </aside>
+  <div class="charts">
+    <div class="panel"><h2>Population over time</h2><svg class="chart" id="c-pop"></svg><div class="legend" id="l-pop"></div></div>
+    <div class="panel"><h2>How they die</h2><svg class="chart" id="c-death"></svg><div class="legend" id="l-death"></div></div>
+    <div class="panel"><h2>What evolution is doing</h2><svg class="chart" id="c-traits"></svg><div class="legend" id="l-traits"></div></div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const S = { info: null, now: null, prev: null, tNow: 0, census: [], events: [], selected: null, family: null,
+            names: false, soil: false, trails: true, trail: new Map(), facing: new Map(), filter: "all",
+            lastOk: 0, terrainCanvas: null, foodKey: "" };
+const STEPS_PER_HOUR = 7200;
+const TERRAIN = { DEEP: 0, SHALLOW: 1, MEADOW: 2, SCRUB: 3, ROCK: 4 };
+const CAUSE_COLOUR = { starved: "#c9a46a", thirst: "#5aa9e6", killed: "#e07a5f", "old age": "#b9b2d8",
+                       illness: "#b5e655", fire: "#ff8a3d" };
+
+// ---------- helpers ----------
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+function vivid(c) {  // a creature's inherited colour, brightened so it reads on the map
+  const lo = Math.min(...c), hi = Math.max(...c);
+  const k = hi - lo * 0.5 < 30 ? 1 : 230 / (hi - lo * 0.5);
+  return c.map(v => clamp(Math.round((v - lo * 0.5) * k), 0, 255));
+}
+function hours(h) {
+  if (h < 1) return `${Math.round(h * 60)} min`;
+  if (h < 48) return `${h.toFixed(h < 10 ? 1 : 0)} h`;
+  return `${(h / 24).toFixed(1)} days`;
+}
+function parseLocal(iso) {  // "2026-11-23T13:40:00" as local time, the same in every browser
+  const m = /(\d+)-(\d+)-(\d+)T(\d+):(\d+)(?::(\d+))?/.exec(iso || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : new Date(NaN);
+}
+function hm(iso) { return iso ? iso.slice(11, 16) : ""; }
+function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+function hash(x, y, k) {
+  let h = Math.imul(x + 1, 0x27d4eb2d) ^ Math.imul(y + 7, 0x165667b1) ^ Math.imul(k + 13, 0x9e3779b1);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+const byId = () => new Map((S.now ? S.now.creatures : []).map(c => [c.id, c]));
+
+// ---------- data ----------
+async function get(path) { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function pollNow() {
+  try {
+    const now = await get("/api/now");
+    if (!S.info || S.info.world !== now.world) { S.info = await get("/api/world"); S.terrainCanvas = null; S.trail.clear(); }
+    if (!S.now || now.step !== S.now.step) accept(now);
+    S.lastOk = Date.now();
+  } catch (e) { /* the world may be paused: keep the last picture */ }
+  $("live").classList.toggle("stale", Date.now() - S.lastOk > 5000);
+}
+// Following happens on this page: the followed creature keeps a yellow ring and stays in view. When it dies nobody
+// takes its place; the page says who died, how and when.
+function drawFollow() {
+  const f = S.followed.follow, lost = S.followed.lost, el = $("following");
+  if (f && S.now && !S.now.creatures.some(c => c.id === f)) {
+    const death = (S.now.recent || []).find(e => e.kind === "death" && e.ident === f);
+    S.followed = { follow: null, lost: { id: f, name: nameOf(f), time: death ? death.time : S.now.time, cause: death ? death.detail : "" } };
+    return drawFollow();
+  }
+  S.hero = f;
+  if (f) el.innerHTML = `Following <a data-id="${f}">${esc(nameOf(f))}</a> (yellow ring) · <a data-stop="1">stop</a>`;
+  else if (lost) el.innerHTML = `<span style="color:#ff9a8a">✝ <a data-id="${lost.id}">${esc(lost.name)}</a> died ${hm(lost.time)}${lost.cause ? " (" + esc(causeWords(lost.cause)) + ")" : ""}.</span>`;
+  else el.innerHTML = "";
+  for (const a of el.querySelectorAll("a[data-id]")) a.onclick = () => { S.selected = +a.dataset.id; drawInspector(); };
+  const stop = el.querySelector("a[data-stop]"); if (stop) stop.onclick = () => setFollow(null);
+  $("b-follow").classList.toggle("on", !!f);
+  $("b-follow").textContent = f ? "Following" : "Follow";
+}
+function causeWords(d) { return d.startsWith("killed by") ? "killed by " + nameOf(+d.split(" ").pop()) : d; }
+function setFollow(id) {
+  S.followed = { follow: id, lost: null };
+  S.camFree = false;
+  if (id && S.zoom === 1) { S.zoom = 2; cv.style.touchAction = "none"; for (const x of $("zoom").children) x.classList.toggle("on", x.dataset.z === "2"); }
+  drawFollow(); drawInspector();
+}
+async function pollKills() { try { S.kills = await get("/api/kills"); } catch (e) { /* keep the last */ } }
+async function pollSlow() {
+  try {
+    S.census = await get("/api/census?every=1");
+    S.events = await get("/api/events?limit=600");
+    drawCharts(); drawFeed(); drawStats();
+  } catch (e) { /* ok: tried again in a minute */ }
+}
+function accept(now) {
+  const before = S.now;
+  S.prev = before; S.now = now; S.tNow = performance.now();
+  const ids = new Set(now.creatures.map(c => c.id));
+  if (before && before.world === now.world) {
+    const deaths = new Map(now.recent.filter(e => e.kind === "death").map(e => [e.ident, e.detail]));
+    const DEATH_WORD = { starved: "starved", thirst: "died of thirst", "old age": "died of old age", illness: "died of illness", fire: "burned" };
+    for (const c of before.creatures) if (!ids.has(c.id)) {
+      const why = deaths.get(c.id) || "";
+      callout(c.x, c.y, `✝ ${c.name} ${why.startsWith("killed") ? "was killed" : DEATH_WORD[why] || "died"}`, CAUSE_COLOUR[causeOf(why)] || "#ddd");
+    }
+    const was = new Set(before.creatures.map(c => c.id));
+    const pos = new Map(now.creatures.map(c => [c.id, c]));
+    for (const c of now.creatures) if (!was.has(c.id)) {
+      callout(c.x, c.y, `✦ ${c.name} is born`, "#ffe9a8"); effect("sparkle", c.x, c.y);
+      for (const parent of [c.mother, c.father]) { const p = pos.get(parent); if (p) effect("heart", p.x, p.y); }
+    }
+    for (const e of now.recent) if (e.kind === "nature" && e.step > before.step) {
+      const m = /\((\d+), (\d+)\)/.exec(e.detail || "");
+      callout(m ? +m[1] : S.info.size / 2, m ? +m[2] : 2, e.detail.replace(/ at \(.*\)/, "").replace(/ \(.*\)/, ""), "#ffcf7a");
+    }
+  }
+  for (const c of now.creatures) {
+    const t = S.trail.get(c.id) || []; t.push([c.x, c.y]); if (t.length > 40) t.shift(); S.trail.set(c.id, t);
+  }
+  for (const id of [...S.trail.keys()]) if (!ids.has(id)) S.trail.delete(id);
+  if (S.selected && !ids.has(S.selected)) { /* keep showing its last state as "gone" */ }
+  familyColours(); $("summary").innerHTML = summary(); drawLegend(); fitStage();
+  drawHeader(); drawStats(); drawFamilies(); drawElders(); drawInspector(); drawFeed();
+}
+
+// ---------- the map: pixel art ----------
+// The world is drawn at 16 pixels per cell (512x512) and scaled up without smoothing, so every pixel stays crisp.
+// Colour only ever means something you can name. A creature's genes show in its shape (horns for meat-eaters, a
+// bigger eye for a bigger brain, grey fur with age), never in random colours. The same drawing serves the live
+// world and the replay. Names and labels go on a sharp overlay on top.
+const PX = 16;
+const cv = $("map"), cx0 = cv.getContext("2d");
+const wc = document.createElement("canvas"), cx = wc.getContext("2d");  // the whole world; the camera picks from it
+const ov = $("overlay"), ox = ov.getContext("2d");
+const LOOK = {
+  dirt: "#7a5b3b", dirtDark: "#694d31", dirtLight: "#8b6b47", grass: "#4f8f34", grassMid: "#5fa23d", grassLight: "#83c656",
+  shallow: "#3d80bf", shallowLight: "#68aee3", deep: "#23548c", deepDark: "#1b4677", foam: "#d4ecf5",
+  critter: "#e8c48a", hungry: "#b8aa94", hunter: "#d98a64", sick: "#a9cf62", outline: "#2b1e14", fight: "#ff4d3d",
+};
+const SEASON_GRASS = {  // grass by season: greens, then ochre, then a pale winter green
+  spring: ["#4f8f34", "#5fa23d", "#8bd060"], summer: ["#4f8f34", "#5fa23d", "#83c656"],
+  autumn: ["#7d7d2e", "#9a8a38", "#c2a24a"], winter: ["#5a7550", "#6c8762", "#9db39a"],
+};
+const FAMILY_PALETTE = ["#f0a43a", "#4fb6e0", "#e0607e", "#83d06f", "#b08ee0", "#e8d75a", "#47c7ab", "#ec7d3c"];
+const OTHER_FAMILY = "#8c918c";
+const GRAVE_STEPS = 24 * STEPS_PER_HOUR;
+Object.assign(S, { lens: "life", famColour: new Map(), callouts: [], fx: [], graves: [], zoom: 1,
+                   cam: null, mode: "live", replay: null, drag: null, kills: {}, followed: { follow: null, lost: null } });
+const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function mix(a, b, t) { const x = hexRGB(a), y = hexRGB(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * clamp(t, 0, 1)).toString(16).padStart(2, "0")).join(""); }
+const shade = (h, k) => mix(h, "#000000", k);
+function seasonOf(iso) { const m = +iso.slice(5, 7); return m <= 2 || m === 12 ? "winter" : m <= 5 ? "spring" : m <= 8 ? "summer" : "autumn"; }
+function familyColours() {  // the 8 biggest families keep a colour while they stay among the 8 biggest
+  const sizes = new Map();
+  for (const c of S.now.creatures) sizes.set(c.family, (sizes.get(c.family) || 0) + 1);
+  const top = [...sizes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([f]) => f);
+  for (const f of [...S.famColour.keys()]) if (!top.includes(f)) S.famColour.delete(f);
+  for (const f of top) if (!S.famColour.has(f)) { const used = new Set(S.famColour.values()); S.famColour.set(f, FAMILY_PALETTE.find(c => !used.has(c))); }
+}
+const famColour = f => S.famColour.get(f) || OTHER_FAMILY;
+
+// ---- sprites: one character per pixel, "." is see-through ----
+const SPRITES = {
+  boulder: ["................", "................", "................", ".....oooooo.....", "...oogghhhhoo...", "..ogggghhhhggo..", "..oggggggghggo..", ".ogggggggggggdo.", ".oggggggggggddo.", ".odggggggggdddo.", "..odddgggddddo..", "...ooddddddoo...", ".....oooooo.....", "................", "..ooo...........", ".oghdo.........."],
+  bush: ["................", ".....oooooo.....", "...oollllllloo..", "..ollLllBlllLlo.", "..olllllllllllo.", ".ollBllLlllBlllo", ".olllllllllllllo", ".ollLlllBllllLlo", ".olllllllllllllo", "..ollBllllLlllo.", "..olllllllllllo.", "...oolllllllo...", ".....oooooo.....", "......otto......", "......otto......", "................"],
+  bones: ["........", ".w....w.", "..w..w..", "...ww...", "...ww...", "..w..w..", ".w....w.", "........"],
+  grave: ["..ooo..", ".ogggo.", "ogggggo", "oggrggo", "ogrrrgo", "oggrggo", "ogggggo", "ooooooo"],
+  bite: ["r...r", ".r.r.", "..r..", ".r.r.", "r...r"],
+  leaf: [".gg", "gg."],
+  bubble: [".l.", "l.l", ".l."],
+  heart: [".r.r.", "rrrrr", "rrrrr", ".rrr.", "..r.."],
+  zed: ["zzz", "..z", ".z.", "zzz"],
+  dust: [".d.d.", "d...d", ".d.d."],
+  sparkle: ["..y..", ".....", "y...y", ".....", "..y.."],
+};
+function sprite(rows, colours) {
+  const h = rows.length, w = Math.max(...rows.map(r => r.length)), c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (colours[ch]) { g.fillStyle = colours[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+const flip = img => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.scale(-1, 1); g.drawImage(img, -img.width, 0); return c; };
+const STATIC = {
+  boulder: sprite(SPRITES.boulder, { o: "#3c3934", g: "#8f8c85", h: "#b9b5ac", d: "#625f58" }),
+  bones: sprite(SPRITES.bones, { w: "#ece4d2" }),
+  grave: sprite(SPRITES.grave, { o: "#3a3733", g: "#9a968e", r: "#5d5a54" }),
+  bite: sprite(SPRITES.bite, { r: LOOK.fight }), leaf: sprite(SPRITES.leaf, { g: "#9be05a" }),
+  bubble: sprite(SPRITES.bubble, { l: "#c9f07a" }), heart: sprite(SPRITES.heart, { r: "#ff5c8a" }),
+  zed: sprite(SPRITES.zed, { z: "#dfe8ff" }), dust: sprite(SPRITES.dust, { d: "#d9c7a6" }), sparkle: sprite(SPRITES.sparkle, { y: "#fff2a8" }),
+};
+const bushes = {};
+function bushSprite(berries) {  // berries come back as the bush recovers: 0..4 visible
+  if (!bushes[berries]) {
+    let n = 0;
+    const rows = SPRITES.bush.map(r => r.replace(/B/g, () => (n++ < berries * 2 ? "B" : "l")));
+    bushes[berries] = sprite(rows, { o: "#1d3a17", l: "#3f7a2e", L: "#62a447", B: "#d8408f", t: "#5a3d22" });
+  }
+  return bushes[berries];
+}
+// A creature: Fluff, a round puff of honey-coloured fur with big eyes, a pink nose, a tuft and two nub horns
+// Every state changes the whole creature so it reads at a glance: meat-eaters go
+// reddish-brown with long horns and fangs; killers are blood-stained (a bloody muzzle, then soaked fur and
+// splatter, then a red outline and glowing red eyes); the old turn white (the very old with heavy brows and a
+// stick); a bigger brain glows as a star on the forehead (a halo for the biggest); the sick go green with
+// half-closed eyes; the hungry deflate; the young are small. The tongue shows while it eats.
+const FLUFF = {
+  adult: ["................", "................", ".......tt.......", "...n..otto..n...", "...noffffffon...", "..offHHffffffo..", ".ofHHffffffffffo", ".ofHWWkffffWWkfo", ".offWkkffffWkkfo", "offfffffppfffffo", "offFfffffffffFfo", ".ofFFfffffffFFo.", "..ofFFFFFFFFFfo.", "...ooooooooooo..", "...oo.......oo..", "................"],
+  hungry: ["................", "................", "................", "................", ".......t........", "...n..otto..n...", "...noffffffon...", "...ofHffffffo...", "..ofHoooffooofo.", "..ofWWkffWWkfo..", "..offffppffffo..", "..ofFffffffFfo..", "...ofFFFFFFFo...", "....ooooooooo...", "....oo.....oo...", "................"],
+  young: ["................", "................", "................", "................", "................", "................", "......t.........", "....oottoo......", "...offHfffo.....", "..ofWWkfWWko....", "..ofWkkfWkko....", "..offffppffo....", "..ofFFFFFFfo....", "...oooooooo.....", "...oo....oo.....", "................"],
+  eyes: { adult: [[7, 5], [7, 12]], hungry: [[9, 5], [9, 11]], young: [[9, 5], [9, 9]] },
+};
+const FLUFF_PAL = { o: "#3a2414", W: "#ffffff", k: "#1a1210", t: "#d9a868", p: "#e87a8c", n: "#f4efe2", N: "#b8ae98", e: "#c9a0ff",
+  E: "#f6ecff", x: "#b52424", X: "#7a1414", r: "#ff2a2a", R: "#ff4040", w: "#eeeae4", g: "#c8c2b8", G: "#9e978c", m: "#5a8a1a",
+  M: "#a8dc4a", T: "#ff8fa0", z: "#fff4d0", c: "#e3c08a" };
+const fluffGrid = rows => rows.map(r => [...r.padEnd(16, ".")]);
+const H3 = (x, y, k) => (Math.abs(Math.sin(x * 12.9898 + y * 78.233 + k * 3.1) * 43758.5453) % 1);
+function fluffRows(look, blink) {
+  const form = look.young ? "young" : look.hungry ? "hungry" : "adult";
+  const g = fluffGrid(FLUFF[form]);
+  const put = (y, x, ch) => { if (y >= 0 && y < 16 && x >= 0 && x < 16) g[y][x] = ch; };
+  const each = fn => g.forEach((row, y) => row.forEach((ch, x) => fn(ch, y, x)));
+  const empty = (y, x) => y >= 0 && y < 16 && x >= 0 && x < 16 && g[y][x] === ".";
+  if (blink) each((ch, y, x) => { if (ch === "W" || ch === "k") g[y][x] = g[y + 1] && "Wk".includes(g[y + 1][x]) ? "f" : "o"; });
+  if (look.eating) { put(look.young ? 12 : 10, look.young ? 7 : 8, "T"); put(look.young ? 12 : 11, 8, "T"); }
+  if (look.young || look.plain) return g.map(r => r.join(""));
+  if (look.age) {
+    each((ch, y, x) => { if (ch === "f" || ch === "t") g[y][x] = "w"; if (ch === "H") g[y][x] = "W"; if (ch === "F") g[y][x] = "g"; });
+    for (const [y, x] of [[4, 1], [5, 0], [11, 15], [3, 5], [3, 10], [13, 2]]) if (empty(y, x)) put(y, x, "w");
+    if (look.age > 1) { for (const x of [3, 4, 5, 6, 10, 11, 12, 13]) if (g[6][x] !== "o") put(6, x, "W"); for (let y = 6; y < 15; y++) put(y, 15, "c"); put(6, 14, "c"); }
+  }
+  if (look.brain >= 1) { put(5, 8, "E"); for (const [y, x] of [[4, 8], [6, 8], [5, 7], [5, 9]]) put(y, x, "e"); }
+  if (look.brain >= 2) for (const [y, x] of [[0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10], [1, 4], [1, 11]]) put(y, x, "E");
+  if (look.meat) { put(2, 3, "n"); put(2, 12, "n"); put(1, 3, "n"); put(1, 12, "n"); }
+  if (look.meat > 1) { put(0, 2, "n"); put(0, 13, "n"); put(10, 6, "n"); put(11, 6, "n"); put(10, 10, "n"); put(11, 10, "n"); }
+  if (look.kills) for (const [y, x] of [[10, 7], [10, 8], [10, 9], [11, 7], [11, 9], [9, 7], [12, 8]]) put(y, x, "x");
+  if (look.kills >= 3) {
+    each((ch, y, x) => { if ("fHFw".includes(ch) && H3(x, y, 5) < .3) g[y][x] = H3(x, y, 6) < .5 ? "x" : "X"; });
+    for (const [y, x] of [[3, 1], [5, 15], [9, 0], [13, 14], [14, 4], [2, 14], [15, 9]]) if (empty(y, x)) put(y, x, "x");
+  }
+  if (look.kills >= 5) {
+    each((ch, y, x) => { if (ch === "o") g[y][x] = "r"; });
+    for (const [ey, ex] of FLUFF.eyes[look.hungry ? "hungry" : "adult"]) for (const [dy, dx] of [[0, 0], [1, 0], [1, -1]]) if (!blink) put(ey + dy, ex + dx, "R");
+    put(14, 6, "x"); put(15, 6, "x"); put(14, 11, "x"); put(15, 11, "x");
+  }
+  if (look.sick) {
+    each((ch, y, x) => { if (ch === "o") g[y][x] = "m"; });
+    const [ey] = FLUFF.eyes[look.hungry ? "hungry" : "adult"][0];
+    for (let x = 3; x < 14; x++) if ("Wk".includes(g[ey][x])) put(ey, x, "m");  // half-closed
+    for (const [y, x] of [[1, 6], [0, 9], [2, 11], [1, 13]]) if (empty(y, x)) put(y, x, "M");
+  }
+  return g.map(r => r.join(""));
+}
+const critterCache = new Map();
+function critterSprite(body, look, frame, left, blink) {
+  const key = [body, look.young, look.hungry, look.eating, look.age, look.brain, look.meat, look.kills >= 5 ? 5 : look.kills >= 3 ? 3 : look.kills ? 1 : 0, look.sick, look.plain, blink].join("|");
+  if (!critterCache.has(key)) {
+    const v = hexRGB(body), hex = a => "#" + a.map(q => Math.round(clamp(q, 0, 255)).toString(16).padStart(2, "0")).join("");
+    critterCache.set(key, sprite(fluffRows(look, blink), { ...FLUFF_PAL, f: body, F: hex(v.map(q => q * .8)), H: hex(v.map(q => q + (255 - q) * .55)) }));
+  }
+  return critterCache.get(key);
+}
+function lookOf(c) {
+  const age = c.max_age_h > 0 ? c.age_h / c.max_age_h : 0;
+  return { young: c.age_h < 24, hungry: c.energy < .5 && S.lens === "life", eating: c.ate, age: age > .8 ? 2 : age > .6 ? 1 : 0,
+           brain: c.brain >= 12 ? 2 : c.brain >= 8 ? 1 : 0, meat: c.diet > .75 ? 2 : c.diet > .4 ? 1 : 0, kills: S.kills[c.id] || 0,
+           sick: c.sick, plain: S.lens !== "life" };  // in the other lenses colour answers that lens's question alone
+}
+function eyeSpots(look) { return FLUFF.eyes[look.young ? "young" : look.hungry ? "hungry" : "adult"]; }
+
+// ---- what is being shown: the live world, or a moment of the replay ----
+function unpack(s, names) {
+  const H = ["stay", "N", "E", "S", "W"];
+  return s.c.map(([id, x, y, f, e, a, m, d, b, fam]) => ({ id, x, y, sick: !!(f & 1), bit: !!(f & 2), ate: !!(f & 4), move: f & 8 ? H[(f >> 4) & 7] : "stay",
+    heading: H[(f >> 4) & 7], energy: e / 100, age_h: a / 10, max_age_h: m, diet: d / 100, brain: b, family: fam,
+    name: names[id] || `#${id}`, family_name: names[fam] || `#${fam}` }));
+}
+function replayFrame(i) {
+  const R = S.replay, s = R.samples[i];
+  if (!R.cache.has(i)) R.cache.set(i, { world: S.now.world, step: s.step, time: s.time, daylight: s.daylight, raining: s.raining, nature: s.nature,
+    fire: s.fire, flooded: s.flooded, ash: [], meat: [], food: R.food[i], fertility: null, creatures: unpack(s, R.names), recent: [] });
+  return R.cache.get(i);
+}
+function scene(t) {
+  if (S.mode === "replay" && S.replay && S.replay.samples.length > 1) {
+    const i0 = Math.floor(S.replay.pos), i1 = Math.min(i0 + 1, S.replay.samples.length - 1);
+    return { view: replayFrame(i1), prev: replayFrame(i0), a: S.replay.pos - i0 };
+  }
+  return { view: S.now, prev: S.prev && S.prev.world === S.now.world ? S.prev : null, a: clamp((t - S.tNow) / 1000, 0, 1) };
+}
+
+function fitCanvas() {
+  const n = S.info.size;
+  if (wc.width !== n * PX) { wc.width = n * PX; wc.height = n * PX; cv.width = n * PX; cv.height = n * PX; S.terrainCanvas = null; }
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1, w = Math.round(r.width * d);
+  if (ov.width !== w) { ov.width = w; ov.height = w; }
+}
+// ---- the ground, repainted when the plants change (grass is eaten pixel by pixel) ----
+function terrainLayer(view) {
+  const n = S.info.size, W = n * PX, season = seasonOf(view.time);
+  const snowy = view.nature.cold_snap_h > 0 || skyOf(view).snow;
+  const key = view.step + ":" + S.lens + ":" + season + ":" + snowy;
+  if (S.terrainCanvas && S.foodKey === key) return S.terrainCanvas;
+  const off = S.terrainCanvas || document.createElement("canvas");
+  off.width = W; off.height = W;
+  const g = off.getContext("2d"), img = g.createImageData(W, W), d = img.data;
+  const T = S.info.terrain, food = view.food, cap = S.info.cap, fert = view.fertility;
+  const wet = (x, y) => x >= 0 && y >= 0 && x < n && y < n && T[y][x] <= TERRAIN.SHALLOW;
+  const C = {}; for (const k of Object.keys(LOOK)) C[k] = hexRGB(LOOK[k]);
+  const G = SEASON_GRASS[season].map(hexRGB), snow = snowy, flowers = season === "spring" || season === "summer";
+  const FLOWER = ["#f4d03f", "#ff8fb1", "#ffffff", "#b48cf0"].map(hexRGB), LEAVES = ["#c8702a", "#d9a03a", "#a8502a"].map(hexRGB);
+  const put = (i, c) => { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const t = T[y][x], share = cap[y][x] > 0 ? clamp(food[y][x] / Math.max(cap[y][x], .05), 0, 1) : 0;
+    const shore = t > TERRAIN.SHALLOW && (wet(x - 1, y) || wet(x + 1, y) || wet(x, y - 1) || wet(x, y + 1));
+    for (let py = 0; py < PX; py++) for (let px = 0; px < PX; px++) {
+      const gx = x * PX + px, gy = y * PX + py, i = (gy * W + gx) * 4, r = hash(gx, gy, 1);
+      if (S.lens === "food") {
+        if (t <= TERRAIN.SHALLOW) put(i, [28, 53, 80]);
+        else { const s = S.info.bushes[y][x] ? clamp(food[y][x] / 3, 0, 1) : share; put(i, hexRGB(mix("#2a2118", "#9be05a", Math.round(s * 4) / 4))); }
+        continue;
+      }
+      if (t === TERRAIN.DEEP || t === TERRAIN.SHALLOW) {
+        const cxr = px < 4 ? 3 - px : px > 11 ? px - 12 : -1, cyr = py < 4 ? 3 - py : py > 11 ? py - 12 : -1;
+        if (cxr >= 0 && cyr >= 0 && !wet(x + (px < 4 ? -1 : 1), y) && !wet(x, y + (py < 4 ? -1 : 1))) {  // rounded corners
+          const dist = Math.hypot(cxr, cyr);
+          if (dist > 3.6) { put(i, r < .15 ? C.dirtDark : C.dirt); continue; }
+          if (dist > 2.4) { put(i, r < .5 ? C.foam : C.shallowLight); continue; }
+        }
+        let c = t === TERRAIN.DEEP ? (r < .12 ? C.deepDark : C.deep) : C.shallow;
+        if ((py < 2 && !wet(x, y - 1)) || (py > 13 && !wet(x, y + 1)) || (px < 2 && !wet(x - 1, y)) || (px > 13 && !wet(x + 1, y))) c = r < .5 ? C.foam : C.shallowLight;
+        put(i, c);
+        continue;
+      }
+      let c = r < .15 ? C.dirtDark : r > .9 ? C.dirtLight : C.dirt;
+      if (season === "winter") c = hexRGB(mix("#" + c.map(v => v.toString(16).padStart(2, "0")).join(""), "#b8b0a4", .25));
+      const grassy = (t === TERRAIN.MEADOW || t === TERRAIN.SCRUB) && hash(gx, gy, 7) < share * (t === TERRAIN.MEADOW ? 1.05 : .7);
+      if (grassy) { const v = hash(gx, gy, 9); c = t === TERRAIN.SCRUB ? (v < .5 ? [122, 128, 62] : [150, 150, 80]) : (v < .35 ? G[0] : v < .85 ? G[1] : G[2]); }
+      else if (season === "autumn" && hash(gx, gy, 21) < .03) c = LEAVES[Math.floor(hash(gx, gy, 22) * 3)];  // fallen leaves
+      else if (fert && fert[y][x] < .7 && r < .3) c = [96, 70, 48];  // worn-out soil
+      if (snow && hash(gx, gy, 31) < .45) c = hash(gx, gy, 32) < .8 ? [236, 242, 248] : [205, 218, 232];
+      put(i, c);
+    }
+    if (S.lens !== "food" && flowers && t === TERRAIN.MEADOW && share > .6)  // flowers in lush spring and summer grass
+      for (let k = 0; k < 3; k++) if (hash(x, y, k + 60) < .6) put(((y * PX + 2 + Math.floor(hash(x, y, k + 61) * 12)) * W + x * PX + 2 + Math.floor(hash(x, y, k + 62) * 12)) * 4, FLOWER[Math.floor(hash(x, y, k + 63) * 4)]);
+    if (S.lens !== "food" && shore && t !== TERRAIN.ROCK)  // reeds on the bank
+      for (let k = 0; k < 3; k++) { if (hash(x, y, k + 70) < .45) continue;
+        const rx = x * PX + 2 + Math.floor(hash(x, y, k + 71) * 12), ry = y * PX + 4 + Math.floor(hash(x, y, k + 72) * 8);
+        for (let h = 0; h < 5; h++) put(((ry + h) * W + rx) * 4, h === 0 ? [138, 90, 43] : [95, 127, 47]); }
+    if (S.lens !== "food" && t === TERRAIN.SHALLOW && hash(x, y, 80) < .22) {  // lily pads, flowering in summer
+      const lx = x * PX + 4 + Math.floor(hash(x, y, 81) * 7), ly = y * PX + 4 + Math.floor(hash(x, y, 82) * 7);
+      for (const [ax, ay] of [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [1, -1]]) put(((ly + ay) * W + lx + ax) * 4, [63, 143, 58]);
+      if (season === "summer") put(((ly) * W + lx + 1) * 4, [255, 160, 200]);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  if (S.lens !== "food") {
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (T[y][x] === TERRAIN.ROCK) g.drawImage(STATIC.boulder, x * PX, y * PX);
+      if (S.info.bushes[y][x]) g.drawImage(bushSprite(Math.round(clamp(food[y][x] / 3, 0, 1) * 4)), x * PX, y * PX);
+    }
+  }
+  for (const [x, y, v] of view.ash) { g.fillStyle = `rgba(40,36,34,${.45 + .35 * v})`; for (let k = 0; k < 40; k++) g.fillRect(x * PX + Math.floor(hash(x, y, k) * 16), y * PX + Math.floor(hash(x, y, k + 50) * 16), 1, 1); }
+  for (const [x, y] of view.meat) g.drawImage(STATIC.bones, x * PX + 4, y * PX + 6);
+  S.terrainCanvas = off; S.foodKey = key;
+  return off;
+}
+function bodyColour(c) {
+  if (S.lens === "families") return famColour(c.family);
+  if (S.lens === "hunger") return c.energy < .5 ? mix("#e2553d", "#e8c547", c.energy / .5) : mix("#e8c547", "#6cc96a", (c.energy - .5) / .9);
+  if (S.lens === "food") return "#ffffff";
+  if (c.sick) return LOOK.sick;
+  if (c.diet > .5) return LOOK.hunter;
+  if (c.energy < .5) return LOOK.hungry;
+  return LOOK.critter;
+}
+function callout(x, y, text, colour) { S.callouts.push({ x, y, text, colour, t: performance.now() }); }
+function effect(kind, x, y) { S.fx.push({ kind, x, y, t: performance.now() }); }
+function posOf(c, prev, a) {
+  const p = prev ? prev.byId.get(c.id) : null;
+  if (!p) return [c.x, c.y];
+  const e = a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2;
+  return [p.x + (c.x - p.x) * e, p.y + (c.y - p.y) * e];
+}
+function camera(view, prev, a) {  // which part of the world is on screen, in world pixels
+  const n = S.info.size, W = n * PX, span = W / S.zoom;
+  if (!S.cam) S.cam = [W / 2, W / 2];
+  if (S.zoom > 1 && !S.camFree) {
+    const id = S.followed.follow || S.selected, c = id && view.creatures.find(q => q.id === id);
+    if (c) { const [px, py] = posOf(c, prev, a); S.cam = [px * PX + PX / 2, py * PX + PX / 2]; }
+  }
+  S.cam = [clamp(S.cam[0], span / 2, W - span / 2), clamp(S.cam[1], span / 2, W - span / 2)];
+  return { sx: S.cam[0] - span / 2, sy: S.cam[1] - span / 2, span };
+}
+function draw() {
+  requestAnimationFrame(draw);
+  if (!S.now || !S.info) return;
+  fitCanvas();
+  const t = performance.now();
+  if (S.mode === "replay" && S.replay && S.replay.playing) {
+    const dt = (t - (S.replay.lastT || t)) / 1000;
+    S.replay.pos = Math.min(S.replay.samples.length - 1, S.replay.pos + dt * S.replay.speed / 60);
+    if (S.replay.pos >= S.replay.samples.length - 1) S.replay.playing = false;
+    syncReplayUI();
+  }
+  if (S.replay) S.replay.lastT = t;
+  const { view, prev, a } = scene(t);
+  if (prev && !prev.byId) prev.byId = new Map(prev.creatures.map(c => [c.id, c]));
+  const n = S.info.size, W = n * PX, tick = Math.floor(t / 180), night = 1 - view.daylight;
+  cx.imageSmoothingEnabled = false;
+  cx.drawImage(terrainLayer(view), 0, 0);
+  if (S.lens !== "food") {
+    cx.fillStyle = LOOK.shallowLight;  // water sparkle
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (S.info.terrain[y][x] > TERRAIN.SHALLOW) continue;
+      for (let k = 0; k < 2; k++) { if (hash(x, y, k + Math.floor(t / 700)) < .55) continue;
+        cx.fillRect(x * PX + 3 + Math.floor(hash(x, y, k + 3) * 9), y * PX + 3 + Math.floor(hash(x, y, k + 5) * 9), 2, 1); }
+    }
+    for (const [x, y] of view.flooded) {
+      cx.fillStyle = "rgba(61,128,191,.8)"; cx.fillRect(x * PX, y * PX, PX, PX);
+      cx.fillStyle = LOOK.shallowLight; const k = Math.floor(t / 400 + hash(x, y, 1) * 4) % 4; cx.fillRect(x * PX + 4 + k, y * PX + 6 + k, 4, 1);
+    }
+    if (S.mode === "live") for (const g of S.graves) {  // graves fade over a world day
+      cx.globalAlpha = clamp(1 - (view.step - g.step) / GRAVE_STEPS, .15, 1); cx.drawImage(STATIC.grave, g.x * PX + 4, g.y * PX + 4); cx.globalAlpha = 1;
+    }
+  }
+  for (const [x, y] of view.fire) {
+    for (let k = 0; k < 18; k++) {
+      const ph = ((t / 500) + hash(x, y, k)) % 1, fx = x * PX + 1 + Math.floor(hash(x, y, k + 3) * 14), fy = y * PX + 15 - Math.floor(ph * 14);
+      cx.fillStyle = ph < .3 ? "#ffe066" : ph < .65 ? "#ff9a2e" : "#d8381c"; cx.fillRect(fx, fy, 2, 2);
+    }
+  }
+  if (S.trails && S.selected && S.mode === "live") {
+    const tr = S.trail.get(S.selected);
+    if (tr) { cx.fillStyle = "rgba(255,255,255,.55)"; for (const [x, y] of tr) cx.fillRect(x * PX + 7, y * PX + 7, 2, 2); }
+  }
+  const eyes = [];
+  const list = [...view.creatures].sort((p, q) => p.y - q.y || (p.id === S.selected) - (q.id === S.selected));
+  for (const c of list) {
+    const [px, py] = posOf(c, prev, a), look = lookOf(c);
+    const moving = c.move !== "stay", left = false;
+    // a little hop when moving, a slow breath when still, and a blink every few seconds
+    const hop = moving ? [0, -2, -3, -1][Math.floor(t / 110 + c.id) % 4] : (Math.floor(t / 900 + c.id) % 2 ? 0 : -0);
+    const blink = (Math.floor(t / 150) + c.id * 7) % 31 === 0 || (night > .5 && !moving && (c.id % 3 === 0));
+    const img = critterSprite(bodyColour(c), look, 0, left, blink);
+    const X = Math.round(px * PX + (PX - img.width) / 2), Y = Math.round(py * PX + (PX - img.height) / 2 + hop);
+    const dim = S.family && c.family !== S.family;
+    cx.globalAlpha = dim ? .3 : 1;
+    cx.fillStyle = "rgba(0,0,0,.3)"; cx.fillRect(Math.round(px * PX) + 4, Math.round(py * PX) + 14, 8 - (hop < -1 ? 2 : 0), 1);
+    cx.drawImage(img, X, Y);
+    if (c.bit) { if (tick % 2 === 0) cx.drawImage(STATIC.bite, X + (left ? -4 : img.width - 1), Y - 2);
+      const dir = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] }[c.heading] || [1, 0]; cx.globalAlpha = .7;
+      cx.drawImage(STATIC.dust, Math.round((px + dir[0]) * PX + 5 + (tick % 2)), Math.round((py + dir[1]) * PX + 9)); cx.globalAlpha = dim ? .3 : 1; }
+    if (night > .5 && !blink) for (const [ey, ex] of eyeSpots(look)) eyes.push([X + ex, Y + ey]);
+    cx.globalAlpha = 1;
+  }
+  S.fx = S.fx.filter(f => t - f.t < 2500);
+  for (const f of S.fx) {  // hearts over new parents, a sparkle where a baby appears
+    const q = (t - f.t) / 2500, img = STATIC[f.kind];
+    cx.globalAlpha = 1 - q; cx.drawImage(img, Math.round(f.x * PX + (PX - img.width) / 2), Math.round(f.y * PX - 4 - q * 10)); cx.globalAlpha = 1;
+  }
+  // light and weather: night, a warm glow at dawn and dusk, rain, snow, drought haze
+  if (night > .02) { cx.fillStyle = `rgba(14,18,52,${.55 * night})`; cx.fillRect(0, 0, W, W); }
+  if (view.daylight > .03 && view.daylight < .4) { cx.fillStyle = `rgba(255,140,60,${.16 * (1 - Math.abs(view.daylight - .2) / .2)})`; cx.fillRect(0, 0, W, W); }
+  cx.fillStyle = "#fff3b0"; for (const [ex, ey] of eyes) cx.fillRect(ex, ey, 1, 1);  // eyes shine in the dark
+  if (view.nature.drought_h > 0) { cx.fillStyle = "rgba(255,190,80,.12)"; cx.fillRect(0, 0, W, W); }
+  drawSky(view, t, W);
+  // the camera: the whole world, or a zoomed piece of it, plus a little map of everything when zoomed
+  const cam = camera(view, prev, a);
+  cx0.imageSmoothingEnabled = false;
+  cx0.drawImage(wc, cam.sx, cam.sy, cam.span, cam.span, 0, 0, cv.width, cv.height);
+  if (S.zoom > 1) {
+    const m = 112, mx = cv.width - m - 8, my = 8;
+    cx0.fillStyle = "rgba(0,0,0,.55)"; cx0.fillRect(mx - 3, my - 3, m + 6, m + 6);
+    cx0.drawImage(wc, 0, 0, W, W, mx, my, m, m);
+    cx0.strokeStyle = "#fff"; cx0.lineWidth = 1; cx0.strokeRect(mx + cam.sx / W * m + .5, my + cam.sy / W * m + .5, cam.span / W * m, cam.span / W * m);
+  }
+  drawOverlay(view, prev, a, cam, t);
+}
+// ---- the map fits the window: as big as the width allows, but never taller than what's left below the toolbar ----
+function fitStage() {
+  const stage = document.querySelector(".stage"), wrap = stage.parentElement;
+  const pad = parseFloat(getComputedStyle(wrap).paddingLeft) * 2;
+  const free = wrap.clientWidth - pad;  // inside the panel's padding
+  const top = stage.getBoundingClientRect().top + window.scrollY;
+  const tall = window.innerHeight - top - 14;
+  const size = window.innerWidth <= 980 ? free : Math.max(320, Math.min(free, tall));
+  if (stage.style.width !== size + "px") stage.style.width = size + "px";
+}
+window.addEventListener("resize", fitStage);
+document.addEventListener("fullscreenchange", fitStage);
+// ---- the sharp layer: rings, names and labels, at screen resolution ----
+function toScreen(wx, wy, cam) { const k = ov.width / cam.span; return [(wx - cam.sx) * k, (wy - cam.sy) * k, k]; }
+function drawOverlay(view, prev, a, cam, t) {
+  ox.clearRect(0, 0, ov.width, ov.height);
+  const [, , k] = toScreen(0, 0, cam);
+  ox.textAlign = "center"; ox.font = `600 ${clamp(5.5 * k, 11, 16)}px system-ui`;
+  for (const c of view.creatures) {
+    const [px, py] = posOf(c, prev, a), [X, Y] = toScreen(px * PX + PX / 2, py * PX + PX / 2, cam);
+    const ring = (colour, r, dash) => { ox.strokeStyle = colour; ox.lineWidth = Math.max(2, k * .8); ox.setLineDash(dash); ox.beginPath(); ox.arc(X, Y, r, 0, 7); ox.stroke(); ox.setLineDash([]); };
+    if (c.id === S.hero) ring("#ffbe2e", 11 * k, [4 * k, 3 * k]);
+    if (c.id === S.selected) ring("#ffffff", 9 * k, []);
+    if ((S.names || c.id === S.selected || c.id === S.hero) && !(S.family && c.family !== S.family)) {
+      ox.lineWidth = 3; ox.strokeStyle = "rgba(0,0,0,.7)"; ox.strokeText(c.name, X, Y - 10 * k); ox.fillStyle = c.id === S.hero ? "#ffe19a" : "#fff"; ox.fillText(c.name, X, Y - 10 * k);
+    }
+  }
+  S.callouts = S.callouts.filter(o => t - o.t < 3500);
+  if (S.mode === "live") for (const o of S.callouts) {
+    const q = (t - o.t) / 3500, [X, Y] = toScreen(o.x * PX + PX / 2, o.y * PX - 3 - q * 10, cam);
+    ox.globalAlpha = 1 - q * q; ox.lineWidth = 3; ox.strokeStyle = "rgba(0,0,0,.7)"; ox.strokeText(o.text, X, Y); ox.fillStyle = o.colour; ox.fillText(o.text, X, Y);
+  }
+  ox.globalAlpha = 1;
+  if (S.mode === "replay") {  // a clear "this is the past" badge
+    const label = "REPLAY · " + parseLocal(view.time).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+    ox.font = "700 14px system-ui"; ox.textAlign = "left"; const w = ox.measureText(label).width + 18;
+    ox.fillStyle = "rgba(20,14,40,.8)"; ox.fillRect(10, 10, w, 26); ox.fillStyle = "#e7d8ff"; ox.fillText(label, 19, 28);
+  }
+}
+// ---- the real sky over the world's place (Open-Meteo, read every hour): rain or snow, wind, clouds, fog, thunder ----
+// ?sky=rain | heavy | snow | storm | fog | wind previews a sky on the page only (the world is untouched)
+const SKY_PREVIEW = { rain: { code: 63, precipitation_mm: .8 }, heavy: { code: 65, precipitation_mm: 3 }, snow: { code: 73, temperature_c: -2, snowfall_cm: .4 },
+  storm: { code: 95, precipitation_mm: 2, cloud_cover: 100 }, fog: { code: 45, cloud_cover: 100 }, wind: { wind_kmh: 45 } }[new URLSearchParams(location.search).get("sky")];
+function skyOf(view) {
+  const k = SKY_PREVIEW ? { ...(view.sky || {}), cloud_cover: 80, ...SKY_PREVIEW } : (view.sky || {}), code = k.code || 0, temp = k.temperature_c ?? 5, mm = k.precipitation_mm || 0;
+  const snowing = (k.snowfall_cm || 0) > 0 || (code >= 71 && code <= 77) || code === 85 || code === 86 || ((mm > 0 || view.raining) && temp <= 0.5);
+  const wet = view.raining || mm > 0 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+  const windTo = ((k.wind_from_deg || 0) + 180) * Math.PI / 180, wind = k.wind_kmh || 0;
+  return { snow: snowing, rain: wet && !snowing, heavy: mm > 1.5 || code === 65 || code === 82 || code === 75,
+           wx: Math.sin(windTo) * wind / 25, wy: -Math.cos(windTo) * wind / 25, wind, clouds: (k.cloud_cover || 0) / 100,
+           fog: code === 45 || code === 48, thunder: code >= 95, temp, code, known: !!view.sky };
+}
+function drawSky(view, t, W) {
+  const k = skyOf(view);
+  if (k.clouds > .2) {  // cloud shadows drifting with the wind
+    cx.fillStyle = `rgba(10,14,28,${.05 + .06 * k.clouds})`;
+    const drift = t * .004 * (1 + k.wind / 15);
+    for (let i = 0; i < Math.round(7 * k.clouds); i++) {
+      const bx = Math.floor(((hash(i, 9, 1) * W * 1.6 + drift * (k.wx || .6)) % (W * 1.6)) - W * .3), by = Math.floor(((hash(i, 9, 2) * W * 1.6 + drift * (k.wy || .2)) % (W * 1.6)) - W * .3);
+      for (let j = 0; j < 9; j++) {  // a soft-edged cloud: overlapping pixel ovals
+        const ex = bx + Math.floor(hash(i, j, 3) * 90), ey = by + Math.floor(hash(i, j, 4) * 36), rw = 18 + Math.floor(hash(i, j, 5) * 22), rh = 9 + Math.floor(hash(i, j, 6) * 9);
+        for (let yy = -rh; yy <= rh; yy += 2) { const half = Math.floor(rw * Math.sqrt(1 - (yy / rh) ** 2)); cx.fillRect(ex - half, ey + yy, half * 2, 2); }
+      }
+    }
+  }
+  if (k.fog) { cx.fillStyle = "rgba(210,215,220,.28)"; cx.fillRect(0, 0, W, W);
+    cx.fillStyle = "rgba(230,235,240,.18)"; for (let i = 0; i < 12; i++) cx.fillRect(Math.floor((hash(i, 5, 5) * W + t * .01) % W) - 60, Math.floor(hash(i, 6, 6) * W), 160, 10); }
+  const snow = k.snow || (view.nature.cold_snap_h > 0 && !k.rain && !k.known);
+  if (k.rain) {  // rain falls slanted by the real wind
+    const n = k.heavy ? 420 : 220, fall = .35, sx = clamp(k.wx, -1.2, 1.2);
+    cx.fillStyle = "rgba(190,215,245,.6)";
+    for (let i = 0; i < n; i++) {
+      const rx = Math.floor((((hash(i, 1, 2) * W + t * fall * sx) % W) + W) % W), ry = Math.floor((hash(i, 3, 4) * W + t * fall) % W);
+      for (let d = 0; d < 4; d++) cx.fillRect(rx + Math.round(sx * d), ry + d, 1, 1);
+    }
+  }
+  if (snow) {  // snowflakes drift and sway, blown by the wind
+    cx.fillStyle = "#f2f8ff";
+    for (let i = 0; i < (k.heavy ? 320 : 180); i++) {
+      const sx = Math.floor((((hash(i, 2, 3) * W + t * .02 * k.wx + Math.sin(t / 900 + i) * 4) % W) + W) % W), sy = Math.floor((hash(i, 4, 5) * W + t * .025) % W);
+      cx.fillRect(sx, sy, hash(i, 7, 7) < .2 ? 2 : 1, hash(i, 7, 7) < .2 ? 2 : 1);
+    }
+  }
+  if (k.wind > 18 && !k.rain && !snow) {  // a windy day: leaves and dust streak across
+    const season = seasonOf(view.time);
+    cx.fillStyle = season === "autumn" ? "#d08a3a" : season === "winter" ? "#e6eef5" : "#c9b98a";
+    for (let i = 0; i < Math.min(60, k.wind * 1.5); i++) {
+      const px = Math.floor((((hash(i, 8, 1) * W + t * .08 * k.wx) % W) + W) % W), py = Math.floor((((hash(i, 8, 2) * W + t * .08 * k.wy + Math.sin(t / 300 + i) * 3) % W) + W) % W);
+      cx.fillRect(px, py, 2, 1);
+    }
+  }
+  if (k.thunder) {  // a lightning flash every few seconds
+    const beat = Math.floor(t / 7000), ph = t % 7000;
+    if (hash(beat, 1, 1) < .6 && ph < 140) {
+      cx.fillStyle = `rgba(235,240,255,${ph < 60 ? .55 : .25})`; cx.fillRect(0, 0, W, W);
+      cx.fillStyle = "#fffbe0"; let bx = Math.floor(hash(beat, 2, 2) * W), by = 0;
+      while (by < W * .7) { cx.fillRect(bx, by, 2, 6); by += 6; bx += Math.floor((hash(beat, by, 3) - .5) * 8); }
+    }
+  }
+}
+function skyWords(view) {
+  const k = skyOf(view); if (!k.known) return "";
+  view = SKY_PREVIEW ? { ...view, sky: { ...view.sky, ...SKY_PREVIEW } } : view;
+  const what = k.thunder ? "thunderstorm" : k.fog ? "fog" : k.snow ? (k.heavy ? "heavy snow" : "snow") : k.rain ? (k.heavy ? "heavy rain" : "rain") : k.clouds > .8 ? "overcast" : k.clouds > .35 ? "cloudy" : "clear";
+  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"], from = dirs[Math.round(((view.sky.wind_from_deg || 0) % 360) / 45) % 8];
+  return `${Math.round(k.temp)}°C · ${what} · wind ${Math.round(k.wind)} km/h ${from}`;
+}
+function causeOf(detail) { if (!detail) return ""; if (detail.startsWith("killed")) return "killed"; return detail; }
+function icon(img, size) { const s = size || 16, c = document.createElement("canvas"); c.width = s; c.height = s; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, Math.floor((s - img.width) / 2), Math.floor((s - img.height) / 2)); return `<img src="${c.toDataURL()}" width="${s * 2.25}" height="${s * 2.25}" style="image-rendering:pixelated">`; }
+function swatch(colour) { return `<span style="display:inline-block;width:14px;height:12px;background:${colour};vertical-align:-1px"></span>`; }
+const BASE_LOOK = { young: false, hungry: false, eating: false, age: 0, brain: 0, meat: 0, kills: 0, sick: false, plain: false };
+function drawLegend() {
+  const crit = (colour, extra) => icon(critterSprite(colour, { ...BASE_LOOK, ...(extra || {}) }, 0, false, false));
+  const items = {
+    life: [[crit(LOOK.critter), "creature"], [crit(LOOK.critter, { young: true }), "young"], [crit(LOOK.critter, { eating: true }), "eating"],
+           [crit(LOOK.hungry, { hungry: true }), "hungry"], [crit(LOOK.critter, { age: 1 }) + crit(LOOK.critter, { age: 2 }), "old, very old"],
+           [crit(LOOK.critter, { brain: 1 }) + crit(LOOK.critter, { brain: 2 }), "bigger brain"],
+           [crit(LOOK.hunter, { meat: 1 }) + crit(LOOK.hunter, { meat: 2 }), "meat-eater"],
+           [crit(LOOK.hunter, { meat: 2, kills: 1 }) + crit(LOOK.hunter, { meat: 2, kills: 3 }) + crit(LOOK.hunter, { meat: 2, kills: 5 }), "killer: 1, 3, 5+ kills"],
+           [crit(LOOK.sick, { sick: true }), "sick"], [icon(STATIC.bite), "biting"], [icon(STATIC.grave), "died here today"],
+           [swatch(LOOK.grassMid), "grass"], [swatch(LOOK.dirt), "eaten bare"], [swatch(LOOK.shallow), "water"], [icon(STATIC.boulder), "rock"],
+           [icon(bushSprite(4)), "berry bush"], [icon(STATIC.bones), "carcass"]],
+    families: [[crit(FAMILY_PALETTE[0], { plain: true }) + crit(FAMILY_PALETTE[1], { plain: true }) + crit(FAMILY_PALETTE[2], { plain: true }), "each colour is one family (the 8 biggest)"], [crit(OTHER_FAMILY, { plain: true }), "smaller families"]],
+    food: [[swatch("#9be05a"), "plenty to eat"], [swatch(mix("#2a2118", "#9be05a", .5)), "some"], [swatch("#2a2118"), "nothing left"], [swatch("#1c3550"), "water"]],
+    hunger: [[crit("#6cc96a", { plain: true }), "well fed"], [crit("#e8c547", { plain: true }), "getting hungry"], [crit("#e2553d", { plain: true }), "starving"]],
+  }[S.lens];
+  $("legend").innerHTML = items.map(([i, l]) => `<span class="lg">${i}${esc(l)}</span>`).join("");
+}
+
+function summary() {  // the scene in one or two plain sentences
+  const now = S.now, cs = now.creatures, n = cs.length, na = now.nature;
+  if (!n) return "Nobody is left alive.";
+  const hungry = cs.filter(c => c.energy < .5).length, fighting = cs.filter(c => c.bit).length, babies = cs.filter(c => c.age_h < 24).length;
+  const hunters = cs.filter(c => c.diet > .5).length;
+  const time = now.daylight > .5 ? "daytime" : now.daylight > .05 ? (parseLocal(now.time).getHours() < 12 ? "early morning" : "evening") : "night";
+  const parts = [`It's ${time}${now.raining ? " and raining" : ""}. <b>${n}</b> creatures are alive`];
+  parts[0] += hungry ? `; <b>${hungry}</b> ${hungry === 1 ? "is" : "are"} hungry.` : ", all of them fed.";
+  const more = [];
+  if (babies) more.push(`${babies} ${babies === 1 ? "is" : "are"} still young`);
+  if (hunters) more.push(`${hunters} ${hunters === 1 ? "eats" : "eat"} mostly meat`);
+  if (fighting) more.push(`<span style="color:#ff8a7a">${fighting} ${fighting === 1 ? "is" : "are"} biting someone right now</span>`);
+  if (more.length) parts.push(more.join(", ").replace(/^./, s => s.toUpperCase()) + ".");
+  const nat = [];
+  if (na.burning) nat.push(`<span style="color:#ffb38a">a wildfire is burning</span>`);
+  if (na.flood_h) nat.push(`<span style="color:#9fd3ff">the low ground is flooded</span>`);
+  if (na.drought_h) nat.push(`<span style="color:#ffd08a">a drought is slowing the plants</span>`);
+  if (na.cold_snap_h) nat.push(`<span style="color:#cfe8ff">a cold snap grips the land</span>`);
+  if (na.sick) nat.push(`<span style="color:#d8f59a">an illness is going round</span>`);
+  if (nat.length) parts.push(nat.join(" and ").replace(/^<span style="[^"]*">./, m => m.slice(0, -1) + m.slice(-1).toUpperCase()) + ".");
+  return parts.join(" ");
+}
+
+// ---------- replay ----------
+async function startReplay() {
+  $("b-replay").textContent = "Loading…";
+  try {
+    const data = await get("/api/replay?hours=24&every=6");
+    if (data.samples.length < 2) { $("b-replay").textContent = "Nothing to replay yet"; setTimeout(() => $("b-replay").textContent = "▶ Replay last 24 h", 2500); return; }
+    let food = null;
+    const foodAt = data.samples.map(s => (food = s.food || food));
+    S.replay = { samples: data.samples, names: data.names, food: foodAt, cache: new Map(), pos: 0, playing: true, speed: +$("r-speed").value, lastT: null };
+    S.mode = "replay"; S.terrainCanvas = null;
+    $("replaybar").hidden = false; $("b-replay").hidden = true;
+    $("r-slider").max = data.samples.length - 1;
+    syncReplayUI();
+  } catch (e) { $("b-replay").textContent = "▶ Replay last 24 h"; }
+}
+function stopReplay() { S.mode = "live"; S.replay = null; S.terrainCanvas = null; $("replaybar").hidden = true; $("b-replay").hidden = false; $("b-replay").textContent = "▶ Replay last 24 h"; }
+function syncReplayUI() {
+  if (!S.replay) return;
+  const s = S.replay.samples[Math.floor(S.replay.pos)];
+  $("r-slider").value = Math.floor(S.replay.pos);
+  $("r-time").textContent = parseLocal(s.time).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  $("r-play").textContent = S.replay.playing ? "❚❚" : "▶";
+}
+$("b-replay").onclick = startReplay;
+$("r-live").onclick = stopReplay;
+$("r-play").onclick = () => { if (S.replay.pos >= S.replay.samples.length - 1) S.replay.pos = 0; S.replay.playing = !S.replay.playing; syncReplayUI(); };
+$("r-slider").oninput = () => { S.replay.pos = +$("r-slider").value; S.replay.playing = false; syncReplayUI(); };
+$("r-speed").onchange = () => { if (S.replay) S.replay.speed = +$("r-speed").value; };
+
+// ---------- map interaction ----------
+function worldAt(ev) {
+  const r = cv.getBoundingClientRect(), cam = camera(scene(performance.now()).view, null, 1);
+  return [(cam.sx + (ev.clientX - r.left) / r.width * cam.span) / PX - .5, (cam.sy + (ev.clientY - r.top) / r.height * cam.span) / PX - .5];
+}
+function pick(ev) {
+  const [x, y] = worldAt(ev), { view } = scene(performance.now());
+  let best = null, bd = 0.8;
+  for (const c of view.creatures) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+cv.addEventListener("pointerdown", ev => { S.drag = { x: ev.clientX, y: ev.clientY, moved: false }; });
+window.addEventListener("pointerup", () => { setTimeout(() => S.drag = null, 0); });
+cv.addEventListener("click", ev => {
+  if (!S.now || (S.drag && S.drag.moved)) return;
+  const c = pick(ev); S.selected = c ? c.id : null; drawInspector();
+});
+cv.addEventListener("pointermove", ev => {
+  if (!S.now) return;
+  if (S.drag && S.zoom > 1 && (Math.abs(ev.clientX - S.drag.x) + Math.abs(ev.clientY - S.drag.y) > 4)) {  // drag to look around
+    const r = cv.getBoundingClientRect(), k = (S.info.size * PX / S.zoom) / r.width;
+    S.cam = [S.cam[0] - (ev.clientX - S.drag.x) * k, S.cam[1] - (ev.clientY - S.drag.y) * k];
+    S.drag = { x: ev.clientX, y: ev.clientY, moved: true }; S.camFree = true;
+  }
+  const c = pick(ev), tip = $("tip");
+  if (!c) { tip.style.display = "none"; return; }
+  tip.innerHTML = `<b>${esc(c.name)}</b> <span class="muted">· ${esc(c.family_name)} line · ${state(c)} · ${doing(c)}</span>`;
+  const wr = cv.parentElement.getBoundingClientRect();
+  tip.style.left = (ev.clientX - wr.left + 14) + "px"; tip.style.top = (ev.clientY - wr.top + 10) + "px"; tip.style.display = "block";
+});
+cv.addEventListener("pointerleave", () => $("tip").style.display = "none");
+for (const b of $("lens").querySelectorAll("button")) b.onclick = () => {
+  S.lens = b.dataset.lens; for (const x of $("lens").children) x.classList.toggle("on", x === b);
+  S.terrainCanvas = null; drawLegend();
+};
+for (const [id, key] of [["b-names", "names"], ["b-trails", "trails"]]) {
+  $(id).addEventListener("click", () => { S[key] = !S[key]; $(id).classList.toggle("on", S[key]); });
+}
+for (const b of $("zoom").querySelectorAll("button")) b.onclick = () => {
+  S.zoom = +b.dataset.z; S.camFree = false; for (const x of $("zoom").children) x.classList.toggle("on", x === b);
+  cv.style.touchAction = S.zoom > 1 ? "none" : "auto";  // zoomed in, a finger drags the map instead of the page
+};
+$("b-follow").onclick = () => {  // follow the selected creature, or stop
+  if (S.followed.follow) setFollow(null);
+  else if (S.selected) setFollow(S.selected);
+  else { $("b-follow").textContent = "Click a creature first"; setTimeout(() => drawFollow(), 1800); }
+};
+async function pollGraves() { try { S.graves = await get("/api/graves"); } catch (e) { /* later */ } }
+pollGraves(); setInterval(pollGraves, 30000);
+
+// ---------- panels ----------
+function drawHeader() {
+  const now = S.now;
+  $("worldname").textContent = "· " + now.world;
+  const d = parseLocal(now.time);
+  $("clock").textContent = d.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+    + ` · day ${Math.floor(now.day) + 1}`;
+  const chips = [], na = now.nature;
+  const dl = now.daylight, hour = parseLocal(now.time).getHours();
+  chips.push(`<span class="chip">${dl > .35 ? "☀ day" : dl > .03 ? (hour < 12 ? "🌅 dawn" : "🌇 dusk") : "☾ night"}</span>`);
+  const sky = skyWords(now), place = (now.sky && now.sky.place) || ""; if (sky) chips.push(`<span class="chip" title="the real weather in ${esc(place)}, read every hour">${esc(place)}: ${sky}</span>`);
+  if (now.raining && !sky) chips.push(`<span class="chip wet">rain${na.rain_hours > 1 ? ` · ${na.rain_hours} h` : ""}</span>`);
+  if (now.cold > .35) chips.push(`<span class="chip cold">cold ${Math.round(now.cold * 100)}%</span>`);
+  if (na.drought_h > 0) chips.push(`<span class="chip hot">drought · ${hours(na.drought_h)} left</span>`);
+  if (na.cold_snap_h > 0) chips.push(`<span class="chip cold">cold snap · ${hours(na.cold_snap_h)} left</span>`);
+  if (na.flood_h > 0) chips.push(`<span class="chip wet">flood · ${hours(na.flood_h)} left</span>`);
+  if (na.burning > 0) chips.push(`<span class="chip fire">wildfire · ${na.burning} cells burning</span>`);
+  if (na.sick > 0) chips.push(`<span class="chip ill">outbreak · ${na.sick} sick</span>`);
+  $("chips").innerHTML = chips.join("");
+}
+function lastDay(kind) {
+  if (!S.now) return 0;
+  const cut = S.now.step - 24 * STEPS_PER_HOUR;
+  const seen = new Set(), all = [...S.events, ...S.now.recent];
+  let n = 0;
+  for (const e of all) { const k = e.step + ":" + e.kind + ":" + e.ident; if (e.kind === kind && e.step >= cut && !seen.has(k)) { seen.add(k); n++; } }
+  return n;
+}
+function drawStats() {
+  if (!S.now) return;
+  const cs = S.now.creatures;
+  $("alive").textContent = cs.length;
+  $("s-births").textContent = lastDay("birth");
+  $("s-deaths").textContent = lastDay("death");
+  $("s-gen").textContent = cs.length ? Math.max(...cs.map(c => c.gen)) : "–";
+  $("s-fam").textContent = new Set(cs.map(c => c.family)).size;
+  $("s-age").textContent = cs.length ? hours(Math.max(...cs.map(c => c.age_h))) : "–";
+  $("s-day").textContent = S.now.day.toFixed(1);
+  const pts = S.census.slice(-24 * 7).map(r => r.alive);
+  const svg = $("spark");
+  if (pts.length > 1) {
+    const w = svg.clientWidth || 200, h = 38, hi = Math.max(...pts, 1);
+    const d = pts.map((v, i) => `${i ? "L" : "M"}${(i / (pts.length - 1) * w).toFixed(1)},${(h - 3 - v / hi * (h - 6)).toFixed(1)}`).join("");
+    svg.innerHTML = `<path d="${d}" fill="none" stroke="#7fc77a" stroke-width="1.6"/><text x="${w}" y="10" fill="#5d6760" font-size="10" text-anchor="end">7 days</text>`;
+  }
+}
+function drawFamilies() {
+  const groups = new Map();
+  for (const c of S.now.creatures) { const g = groups.get(c.family) || { id: c.family, name: c.family_name, members: [] }; g.members.push(c); groups.set(c.family, g); }
+  const list = [...groups.values()].sort((a, b) => b.members.length - a.members.length).slice(0, 10);
+  const top = list.length ? list[0].members.length : 1;
+  $("families").innerHTML = list.map(g => {
+    const col = famColour(g.id), gens = g.members.map(m => m.gen);
+    return `<div class="row" data-fam="${g.id}" style="${S.family === g.id ? "background:#22302a" : ""}">
+      <span class="sw" style="background:${col}"></span>
+      <span class="name" style="width:110px">${esc(g.name)} line</span>
+      <span class="bar"><i style="width:${(g.members.length / top * 100).toFixed(0)}%;background:${col}"></i></span>
+      <span class="num">${g.members.length}</span>
+      <span class="num" title="generations alive">g${Math.min(...gens)}–${Math.max(...gens)}</span></div>`;
+  }).join("") || `<div class="muted">Nobody is alive.</div>`;
+  for (const el of $("families").querySelectorAll("[data-fam]")) el.onclick = () => { const f = +el.dataset.fam; S.family = S.family === f ? null : f; drawFamilies(); };
+}
+function drawElders() {
+  const list = [...S.now.creatures].sort((a, b) => b.age_h - a.age_h).slice(0, 5);
+  $("elders").innerHTML = list.map(c => `<div class="row" data-id="${c.id}">
+      <span class="sw" style="background:${famColour(c.family)}"></span>
+      <span class="name" style="flex:1">${esc(c.name)} <span class="muted">· ${esc(c.family_name)} line</span></span>
+      <span class="num" style="min-width:5em">${hours(c.age_h)}</span></div>`).join("");
+  for (const el of $("elders").querySelectorAll("[data-id]")) el.onclick = () => { S.selected = +el.dataset.id; drawInspector(); };
+}
+function meter(v, colour) { return `<span class="bar"><i style="width:${clamp(v * 100, 0, 100).toFixed(0)}%;background:${colour}"></i></span>`; }
+function state(c) {
+  const bits = [c.age_h < 24 ? "young" : c.age_h / c.max_age_h > .8 ? "old" : "adult",
+                c.energy < .25 ? "starving" : c.energy < .5 ? "hungry" : "fed"];
+  if (c.sick) bits.push("sick");
+  if (c.diet > .5) bits.push("meat-eater");
+  return bits.join(", ");
+}
+function doing(c) {
+  if (c.bit) return "biting someone";
+  if (c.ate) return "eating";
+  if (c.move !== "stay") return "walking " + { N: "north", E: "east", S: "south", W: "west" }[c.move];
+  return "resting";
+}
+function drawInspector() {
+  const el = $("insp");
+  if (!S.selected || !S.now) { el.innerHTML = `<h2>Creature</h2><div class="muted">Click a creature on the map, or a name in Elders or the Chronicle.</div>`; return; }
+  const all = byId(), c = all.get(S.selected);
+  if (!c) { el.innerHTML = `<h2>Creature</h2><div class="muted">${esc(nameOf(S.selected))} is no longer alive.</div>`; return; }
+  const parent = id => id ? (all.get(id) ? `<a data-id="${id}">${esc(all.get(id).name)}</a>` : `<span class="muted">${esc(nameOf(id))} (gone)</span>`) : `<span class="muted">none: a founder</span>`;
+  const brain = Array.from({ length: 16 }, (_, i) => `<i class="${i < c.brain ? "on" : ""}"></i>`).join("");
+  el.innerHTML = `<h2>Creature</h2>
+    <div style="display:flex;align-items:center;gap:10px"><span class="sw" style="width:18px;height:18px;background:${famColour(c.family)}"></span><h3>${esc(c.name)}</h3></div>
+    <div class="sub">${esc(c.family_name)} line · generation ${c.gen} · ${state(c)} · ${doing(c)}</div>
+    <div class="kv">
+      <span class="k">Age</span><span style="display:flex;gap:8px;align-items:center">${meter(c.age_h / c.max_age_h, "#b9b2d8")}<span class="num" style="min-width:7em">${hours(c.age_h)} / ${hours(c.max_age_h)}</span></span>
+      <span class="k">Energy</span><span style="display:flex;gap:8px;align-items:center">${meter(c.energy / 2, c.energy < .35 ? "#e07a5f" : "#7fc77a")}<span class="num">${c.energy.toFixed(2)}</span></span>
+      <span class="k">Water</span><span style="display:flex;gap:8px;align-items:center">${meter(c.water, "#5aa9e6")}<span class="num">${c.water.toFixed(2)}</span></span>
+      <span class="k">Diet</span><span style="display:flex;gap:8px;align-items:center;font-size:11.5px"><span class="muted">plants</span>${meter(c.diet, "#e07a5f")}<span class="muted">meat</span></span>
+      <span class="k">Brain</span><span class="dots" title="${c.brain} of 16 neurons">${brain}</span>
+      <span class="k">Learns</span><span>${c.learning < .002 ? "barely" : c.learning < .01 ? "a little" : "quickly"} <span class="muted">(${c.learning.toFixed(3)})</span></span>
+      <span class="k">Copies others</span><span>${c.copying < .01 ? "rarely" : c.copying < .04 ? "sometimes" : "a lot"} <span class="muted">(${c.copying.toFixed(3)})</span></span>
+      <span class="k">Parents</span><span>${parent(c.mother)}${c.father ? " & " + parent(c.father) : ""}</span>
+      <span class="k">Children alive</span><span>${c.kids_alive}</span>
+      <span class="k">Kills</span><span>${S.kills[c.id] || 0}</span>
+    </div>
+    <div style="margin-top:10px"><button id="b-insp-follow">${S.followed.follow === c.id ? "Stop following" : "Follow"}</button></div>
+    <div class="badges">${c.sick ? `<span class="badge" style="color:#d8f59a">sick</span>` : ""}${c.immune ? `<span class="badge">immune</span>` : ""}${c.age_h < 24 ? `<span class="badge">young</span>` : ""}${c.age_h / c.max_age_h > .8 ? `<span class="badge">old</span>` : ""}</div>`;
+  for (const a of el.querySelectorAll("a[data-id]")) a.onclick = () => { S.selected = +a.dataset.id; drawInspector(); };
+  $("b-insp-follow").onclick = () => setFollow(S.followed.follow === c.id ? null : c.id);
+}
+const NAMES = new Map();
+function nameOf(id) { return NAMES.get(id) || `#${id}`; }
+function rememberNames() {
+  for (const e of [...S.events, ...(S.now ? S.now.recent : [])]) for (const [id, n] of Object.entries(e.names || {})) NAMES.set(+id, n);
+  if (S.now) for (const c of S.now.creatures) NAMES.set(c.id, c.name);
+}
+
+const FILTERS = [["all", "All"], ["nature", "Nature"], ["death", "Deaths"], ["birth", "Births"]];
+$("filters").innerHTML = FILTERS.map(([k, l]) => `<button data-f="${k}" class="${k === "all" ? "on" : ""}">${l}</button>`).join("");
+for (const b of $("filters").querySelectorAll("button")) b.onclick = () => { S.filter = b.dataset.f; for (const x of $("filters").children) x.classList.toggle("on", x === b); drawFeed(); };
+function who(id) { const live = byId().get(id); const n = live ? live.name : nameOf(id); return `<a data-id="${id}">${esc(n)}</a>`; }
+function line(e) {
+  if (e.kind === "birth") { const dad = /father (\d+)/.exec(e.detail || ""); return [`${who(e.ident)} is born to ${who(e.other)}${dad ? " & " + who(+dad[1]) : ""}`, "#f2d58a"]; }
+  if (e.kind === "death") {
+    const age = hours(e.other / STEPS_PER_HOUR), k = /killed by (\d+)/.exec(e.detail || "");
+    if (k) return [`${who(e.ident)} is killed by ${who(+k[1])} at ${age}`, CAUSE_COLOUR.killed];
+    const verb = { starved: "starves", thirst: "dies of thirst", "old age": "dies of old age", illness: "dies of illness", fire: "dies in the fire" }[e.detail] || e.detail;
+    return [`${who(e.ident)} ${verb} at ${age}`, CAUSE_COLOUR[e.detail] || "#aaa"];
+  }
+  if (e.kind === "nature") return [`<b>${esc(e.detail.replace(/outbreak: (\d+)/, (m, id) => "outbreak: " + nameOf(+id)))}</b>`, "#e8b35a"];
+  if (e.kind === "weather") return null;
+  return [`<span class="muted">${esc(e.kind)}</span>`, "#5d6760"];
+}
+function drawFeed() {
+  rememberNames();
+  const seen = new Set(), all = [];
+  for (const e of [...S.events, ...(S.now ? S.now.recent : [])]) {
+    const k = e.step + ":" + e.kind + ":" + e.ident + ":" + e.detail; if (seen.has(k)) continue; seen.add(k); all.push(e);
+  }
+  all.sort((a, b) => b.step - a.step);
+  const out = [];
+  for (const e of all) {
+    if (S.filter !== "all" && e.kind !== S.filter) continue;
+    const l = line(e); if (!l) continue;
+    out.push(`<div class="ev"><span class="t">${hm(e.time)}</span><span class="d" style="background:${l[1]}"></span><span>${l[0]}</span></div>`);
+    if (out.length >= 150) break;
+  }
+  $("feed").innerHTML = out.join("") || `<div class="muted">Nothing yet.</div>`;
+  for (const a of $("feed").querySelectorAll("a[data-id]")) a.onclick = () => { S.selected = +a.dataset.id; drawInspector(); };
+}
+
+// ---------- charts ----------
+function chart(svg, series, opts) {
+  const w = svg.clientWidth || 300, h = svg.clientHeight || 150, pad = { l: 34, r: 6, t: 8, b: 18 };
+  const xs = S.census.map(r => r.hour), n = xs.length;
+  if (n < 2) { svg.innerHTML = `<text x="${w / 2}" y="${h / 2}" fill="#5d6760" font-size="12" text-anchor="middle">the first hours are still being written</text>`; return; }
+  const x0 = xs[0], x1 = xs[n - 1];
+  const X = v => pad.l + (v - x0) / (x1 - x0 || 1) * (w - pad.l - pad.r);
+  let parts = [];
+  if (opts.stacked) {
+    const tot = S.census.map((_, i) => series.reduce((s, sr) => s + sr.values[i], 0));
+    const hi = Math.max(...tot, 1), Y = v => h - pad.b - v / hi * (h - pad.t - pad.b);
+    let base = new Array(n).fill(0);
+    for (const sr of series) {
+      const top = base.map((b, i) => b + sr.values[i]);
+      const d = top.map((v, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(v).toFixed(1)}`).join("") +
+        base.map((v, i) => `L${X(xs[n - 1 - i]).toFixed(1)},${Y(base[n - 1 - i]).toFixed(1)}`).join("") + "Z";
+      parts.push(`<path d="${d}" fill="${sr.colour}" opacity=".85"/>`); base = top;
+    }
+    parts.unshift(axis(w, h, pad, hi, Y));
+  } else {
+    for (const sr of series) {
+      const lo = opts.zero ? 0 : Math.min(...sr.values), hi = Math.max(...sr.values, lo + 1e-9);
+      const Y = v => h - pad.b - (v - lo) / (hi - lo || 1) * (h - pad.t - pad.b);
+      const d = sr.values.map((v, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+      parts.push(`<path d="${d}" fill="none" stroke="${sr.colour}" stroke-width="1.8"/>`);
+      if (series.length === 1) parts.unshift(axis(w, h, pad, hi, Y));
+    }
+  }
+  const days = (x1 - x0) / 24;
+  parts.push(`<text x="${pad.l}" y="${h - 4}" fill="#5d6760" font-size="10">${hours(x0)}</text><text x="${w - pad.r}" y="${h - 4}" fill="#5d6760" font-size="10" text-anchor="end">${days >= 2 ? "day " + (x1 / 24).toFixed(1) : hours(x1)}</text>`);
+  svg.innerHTML = parts.join("");
+}
+function axis(w, h, pad, hi, Y) {
+  const ticks = [0, hi / 2, hi];
+  return ticks.map(v => `<line x1="${pad.l}" x2="${w - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#222b27"/><text x="${pad.l - 5}" y="${Y(v) + 3}" fill="#5d6760" font-size="10" text-anchor="end">${v >= 10 ? Math.round(v) : v.toFixed(1)}</text>`).join("");
+}
+function legend(id, items) { $(id).innerHTML = items.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join(""); }
+function drawCharts() {
+  const col = k => S.census.map(r => r[k] || 0);
+  chart($("c-pop"), [{ values: col("alive"), colour: "#7fc77a" }], { zero: true });
+  legend("l-pop", [["#7fc77a", "alive, each hour"]]);
+  const causes = [["starved", "#c9a46a", "starved"], ["killed", "#e07a5f", "killed"], ["illness", "#b5e655", "illness"],
+                  ["thirst", "#5aa9e6", "thirst"], ["burned", "#ff8a3d", "fire"], ["old_age", "#b9b2d8", "old age"]];
+  chart($("c-death"), causes.map(([k, c]) => ({ values: col(k), colour: c })), { stacked: true });
+  legend("l-death", causes.map(([, c, l]) => [c, l]));
+  const traits = [["mean_brain", "#e8b35a", "brain size"], ["mean_diet", "#e07a5f", "meat in diet"],
+                  ["mean_learning", "#5aa9e6", "learning"], ["mean_copying", "#c04ac0", "copying"]];
+  chart($("c-traits"), traits.map(([k, c]) => ({ values: col(k), colour: c })), {});
+  legend("l-traits", traits.map(([, c, l]) => [c, l + " (each scaled)"]));
+}
+
+pollNow(); pollSlow(); pollKills(); setInterval(pollKills, 30000); setInterval(drawFollow, 1000);
+setInterval(pollNow, 1000); setInterval(pollSlow, 60000);
+window.addEventListener("resize", () => { S.terrainCanvas = null; drawCharts(); });
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

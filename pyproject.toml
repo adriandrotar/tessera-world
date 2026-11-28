@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tessera-world"
+dynamic = ["version"]
+description = "A living pixel world: creatures with tiny neural brains evolve, learn and copy each other in real time."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26"]
+keywords = ["artificial life", "evolution", "neuroevolution", "simulation", "emergence"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Life",
+]
+
+[project.urls]
+Homepage = "https://adriandrotar.com"
+Source = "https://github.com/adriandrotar/tessera-world"
+
+[project.scripts]
+tessera = "tessera.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
+
+[tool.setuptools]
+packages = ["tessera", "tessera.viewer"]
+
+[tool.setuptools.dynamic]
+version = { attr = "tessera.__version__" }
+
+[tool.setuptools.package-data]
+tessera = ["chronicle_prompt.md"]
+"tessera.viewer" = ["*.html", "*.svg", "icons/*.png", "icons/*.webmanifest"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "B", "UP", "SIM", "N"]
+
+[tool.mypy]
+strict = true
+files = ["tessera", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
