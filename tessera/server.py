@@ -112,12 +112,28 @@ class PortBusyError(OSError):
     """Another program (often another world) already serves on this port."""
 
 
+def answers(host: str, port: int) -> bool:
+    """Whether something already accepts connections there (a wildcard host is checked on this computer)."""
+    probe = {"": "127.0.0.1", "0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+    try:
+        with socket.create_connection((probe, port), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
 class MapServer(ThreadingHTTPServer):
     # On Windows, SO_REUSEADDR lets a second program take a port that is in use, so two worlds would answer at
     # random; exclusive use makes the second one fail clearly instead.
     allow_reuse_address = os.name != "nt"
 
     def server_bind(self) -> None:
+        # Elsewhere SO_REUSEADDR stays (a paused world restarts at once), but on macOS and BSD it also lets
+        # 127.0.0.1:PORT be taken while another program listens on 0.0.0.0:PORT, silently stealing its local
+        # visitors. So a port that already answers counts as busy.
+        host, port = self.server_address[:2]
+        if port and answers(str(host), int(port)):
+            raise OSError(errno.EADDRINUSE, "address already in use")
         if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
