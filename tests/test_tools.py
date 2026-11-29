@@ -1,6 +1,7 @@
 """The map server, the chronicle and the command line."""
 import json
 import os
+import socket
 import subprocess
 import sys
 import urllib.error
@@ -153,6 +154,19 @@ def test_a_busy_port_is_explained(home: Path) -> None:
         first.server_close()
 
 
+def test_a_port_another_program_holds_on_every_address_is_busy(home: Path) -> None:
+    # On macOS, binding 127.0.0.1 next to someone else's 0.0.0.0 listener would otherwise succeed and steal it
+    other = socket.socket()
+    other.bind(("0.0.0.0", 0))
+    other.listen()
+    paths = paths_for(home, "w")
+    try:
+        with pytest.raises(PortBusyError, match="try --port"):
+            serve(paths, Latest(paths), "127.0.0.1", other.getsockname()[1])
+    finally:
+        other.close()
+
+
 def test_bad_numbers_are_refused_before_anything_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for args in (["run", "x", "--speed", "0"], ["run", "x", "--days", "-1"], ["new", "x", "--founders", "0"],
                  ["new", "x", "--size", "3"], ["new", "x", "--start", "yesterday"]):
@@ -171,3 +185,11 @@ def test_the_same_seed_and_start_give_the_same_world(tmp_path: Path) -> None:
         worlds.append(load(paths.checkpoint))
     assert np.array_equal(worlds[0].ground.food, worlds[1].ground.food)
     assert np.array_equal(worlds[0].pop.energy[:worlds[0].pop.n], worlds[1].pop.energy[:worlds[1].pop.n])
+
+
+def test_a_fast_forward_shows_its_progress(capsys: pytest.CaptureFixture[str]) -> None:
+    report = cli.progress(0.1)
+    for day in (0.2, 0.26, 0.3, 0.5, 0.74, 1.01):
+        report({"day": day, "creatures": [{}] * 7})
+    assert capsys.readouterr().out.splitlines() == [
+        "  world day 0.25: 7 alive", "  world day 0.50: 7 alive", "  world day 1.00: 7 alive"]

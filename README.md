@@ -42,7 +42,7 @@ You need Python 3.11 or newer. It runs on macOS, Windows and Linux.
 ```bash
 git clone https://github.com/adriandrotar/tessera-world.git
 cd tessera-world
-python -m venv .venv
+python3 -m venv .venv               # Windows: py -m venv .venv
 source .venv/bin/activate           # Windows: .venv\Scripts\activate
 pip install -e .
 

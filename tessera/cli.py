@@ -29,6 +29,7 @@ from tessera.live import (
     REAL_TIME,
     Listener,
     Runner,
+    Snapshot,
     WorldPaths,
     create,
     default_home,
@@ -100,6 +101,20 @@ def _map_url(host: str, port: int) -> str:
     return f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}"
 
 
+def progress(start_day: float) -> Listener:
+    """For a fast-forward: a line every quarter of a world day, so a run of many minutes visibly moves."""
+    shown = int(start_day * 4)
+
+    def report(now: Snapshot) -> None:
+        nonlocal shown
+        quarter = int(float(now["day"]) * 4)
+        if quarter > shown:
+            shown = quarter
+            print(f"  world day {quarter / 4:.2f}: {len(now['creatures'])} alive", flush=True)
+
+    return report
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     paths = paths_for(args.home, args.name)
     settings(paths)  # a friendly error if there is no such world
@@ -111,6 +126,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     listeners: list[Listener] = []
     seconds_per_step = 0.0 if args.fast else REAL_TIME / args.speed
     runner = Runner(paths, seconds_per_step, weather_for(paths), listeners)
+    if args.fast:
+        listeners.append(progress(runner.sim.step_no / STEPS_PER_DAY))
     server = None
     if not args.no_map:
         latest = Latest(paths)
